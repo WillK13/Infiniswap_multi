@@ -1,0 +1,31 @@
+--- a/infiniswap_bd/is_main.c
++++ b/infiniswap_bd/is_main.c
+@@ -808,7 +808,20 @@
+ static int client_send(struct kernel_cb *cb, struct ib_wc *wc)
+ {
+ 	return 0;	
++}
++
++static atomic64_t multi_reads = ATOMIC64_INIT(0);
++
++static int multi_read_count(char *buf, const struct kernel_param *kp)
++{
++	return scnprintf(buf, PAGE_SIZE, "%lld\n",
++			 (long long)atomic64_read(&multi_reads));
+ }
++
++static const struct kernel_param_ops multi_read_ops = {
++	.get = multi_read_count,
++};
++module_param_cb(rdma_reads, &multi_read_ops, NULL, 0444);
+ 
+ static int client_read_done(struct kernel_cb * cb, struct ib_wc *wc)
+ {
+@@ -915,6 +928,7 @@
+ 				}
+ 				break;
+ 			case IB_WC_RDMA_READ:
++				atomic64_inc(&multi_reads);
+ 				ret = client_read_done(cb, &wc);
+ 				if (ret) {
+ 					printk(KERN_ERR PFX "read wc error: %d, cb->state=%d\n", ret, cb->state);

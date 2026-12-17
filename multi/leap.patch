@@ -1,0 +1,93 @@
+--- a/mm/swap_state.c
++++ b/mm/swap_state.c
+@@ -20,6 +20,7 @@
+ #include <linux/migrate.h>
+ 
+ #include <asm/pgtable.h>
++#include "multi.h"
+ 
+ /*
+  * swapper_space is a fiction, retained to simplify the path through
+@@ -287,6 +288,7 @@
+ 	entry.val = page_private(page);
+ //	if ( get_time_keep() != 0)       sys_set_swap_in_exit(entry.val, 0);
+ 	address_space = swap_address_space(entry);
++	multi_drop(entry.val, 0);
+ 	radix_tree_delete(&address_space->page_tree, page_private(page));
+ 	set_page_private(page, 0);
+ 	ClearPageSwapCache(page);
+@@ -427,6 +429,7 @@
+ 	}
+ 
+ 	if (page) {
++		multi_drop(entry.val, 1);
+ 		INC_CACHE_INFO(find_success);
+ 		if (TestClearPageReadahead(page)) {
+ 			atomic_inc(&swapin_readahead_hits);
+@@ -578,9 +581,9 @@
+ EXPORT_SYMBOL(prefetch_buffer_init);
+ /*Codes related to prefetch buffer end here*/
+ 
+-struct page *__read_swap_cache_async(swp_entry_t entry, gfp_t gfp_mask,
++static struct page *multi_async(swp_entry_t entry, gfp_t gfp_mask,
+ 			struct vm_area_struct *vma, unsigned long addr,
+-			bool *new_page_allocated)
++			bool *new_page_allocated, int who)
+ {
+ 	struct page *found_page, *new_page = NULL;
+ 	struct address_space *swapper_space = swap_address_space(entry);
+@@ -642,6 +645,11 @@
+ 			break;
+ 		}
+ 
++		if (who >= 0 && !multi_reserve(who, entry.val)) {
++			radix_tree_preload_end();
++			swapcache_free(entry);
++			break;
++		}
+ 		/* May fail (-ENOMEM) if radix-tree node allocation failed. */
+ 		__set_page_locked(new_page);
+ 		SetPageSwapBacked(new_page);
+@@ -657,6 +665,8 @@
+ 			return new_page;
+ 		}
+ 		radix_tree_preload_end();
++		if (who >= 0)
++			multi_drop(entry.val, 0);
+ 		ClearPageSwapBacked(new_page);
+ 		__clear_page_locked(new_page);
+ 		/*
+@@ -677,6 +687,13 @@
+  * A failure return means that either the page allocation failed or that
+  * the swap entry is no longer in use.
+  */
++struct page *__read_swap_cache_async(swp_entry_t entry, gfp_t gfp_mask,
++			struct vm_area_struct *vma, unsigned long addr,
++			bool *new_page_allocated)
++{
++	return multi_async(entry, gfp_mask, vma, addr, new_page_allocated, -1);
++}
++
+ struct page *read_swap_cache_async(swp_entry_t entry, gfp_t gfp_mask,
+ 			struct vm_area_struct *vma, unsigned long addr)
+ {
+@@ -694,6 +711,8 @@
+ 	return retpage;
+ }
+ 
++#include "prefetch.inc"
++
+ static unsigned long swapin_nr_pages(unsigned long offset)
+ {
+ 	static unsigned long prev_offset;
+@@ -767,6 +786,10 @@
+ 	unsigned long mask;
+ 	struct blk_plug plug;
+ 	
++	int who = multi_app();
++
++	if (who >= 0)
++		return multi_read(entry, gfp_mask, vma, addr, who);
+ 	mask = swapin_nr_pages(offset) - 1;
+ 	atomic_inc(&swapin_readahead_entry);
+ 
