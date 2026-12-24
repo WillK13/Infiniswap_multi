@@ -71,3 +71,5 @@ The pilot uses fresh services in separate 90 MiB cgroups for each policy, with a
     python3 multi/test_reports.py
 
 Use one complete boot per capture. Pair reads are shared by both rows. All counter deltas are taken around the timed clients. Never sum the duplicated read count. Confirm both clients operated under swap pressure and inspect denied counts before drawing conclusions about the split.
+
+Add multi_reverse to the disposable boot arguments for an additional batch with each application alone under demand-only swap, followed by the five paired tests in reverse order. Keep the RAM limits and clients identical. The timer starts after both services have filled. The watchdog reboots the test kernel after 300 seconds even if a service stalls.

@@ -19,15 +19,47 @@ launch() {
   echo "$pid" > "$p/$param"
 }
 set +x
-for pct in 101 50 75 25 off; do
+order="101 50 75 25 off"
+if grep -qw multi_reverse /proc/cmdline; then
+  order="solo_mem solo_redis off 25 75 50 101"
+fi
+for pct in $order; do
   test "$(cat "$p/used")" = 0,0
   echo 0 > "$p/pages_budget"
   report loading="$pct"
-  launch mem_pid memcached -u nobody -l 127.0.0.1 -p 11211 -m 256 -M -t 1
-  a=$pid
-  launch redis_pid redis-server --bind 127.0.0.1 --port 6379 --save "" --appendonly no --maxmemory 256mb --maxmemory-policy noeviction --loglevel warning
-  b=$pid
+  echo 0 > "$p/mem_pid"
+  echo 0 > "$p/redis_pid"
+  if test "$pct" != solo_redis; then
+    launch mem_pid memcached -u nobody -l 127.0.0.1 -p 11211 -m 256 -M -t 1
+    a=$pid
+  fi
+  if test "$pct" != solo_mem; then
+    launch redis_pid redis-server --bind 127.0.0.1 --port 6379 --save "" --appendonly no --maxmemory 256mb --maxmemory-policy noeviction --loglevel warning
+    b=$pid
+  fi
   sleep 2
+  case "$pct" in
+    solo_mem|solo_redis)
+      if test "$pct" = solo_mem; then
+        service=memcached
+        server=$a
+      else
+        service=redis
+        server=$b
+      fi
+      getbench "$service" fill
+      stats before
+      t=$(cut -d. -f1 /proc/uptime)
+      getbench "$service" "$((t+2))" >solo
+      stats after
+      check_io
+      report "policy=$pct $(cat solo)"
+      kill "$server"
+      wait "$server" || :
+      sleep 1
+      continue
+      ;;
+  esac
   getbench memcached fill &
   x=$!
   getbench redis fill &
