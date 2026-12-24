@@ -30,7 +30,7 @@ finish() {
   reboot -f
 }
 trap finish EXIT
-set -e
+set -ex
 report() {
   echo "$*" | tee -a /report
   echo "$*" | nc -w 2 172.29.174.2 19400 || :
@@ -65,9 +65,13 @@ sleep 3
 test -b /dev/infiniswap0
 test -e /sys/block/infiniswap0
 report block-ready
+# Trigger first-slab placement before activating swap. This is read-only.
+dd if=/dev/infiniswap0 of=/dev/null bs=4096 count=8192
+sleep 6
 mkswap /dev/infiniswap0
 swapon /dev/infiniswap0
-report swap-ready
+base=$(cat "$r")
+report swap-ready baseline_reads="$base"
 echo 128 > "$p/pages_budget"
 echo 75 > "$p/mem_pct"
 mkdir /mem/test
@@ -88,7 +92,7 @@ report data-verified
 for k in faults issued denied consumed expired used; do report "$k=$(cat "$p/$k")"; done
 report "$(grep pswp /proc/vmstat | tr '\n' ' ')"
 report "rdma_reads=$(cat "$r")"
-test "$(cat "$r")" -gt 0
+test "$(cat "$r")" -gt "$base"
 report RDMA-read-confirmed
 INIT
 chmod +x root/init
