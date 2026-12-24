@@ -1,0 +1,141 @@
+IPoIB-ready
+module-loaded reads=0
+portal-ready
+block-ready
+swap-ready baseline_reads=1
+data-verified
+faults=46846,48632
+issued=19148,16512
+denied=36284,37964
+consumed=19141,16468
+expired=7,44
+used=0,0
+pswpin 131137 pswpout 65558
+rdma_reads=66378
+RDMA-read-confirmed
+loading=75
+before policy=75 reads=68434 faults=48850,48688 issued=19148,16512 denied=36284,37964 consumed=19141,16468 expired=7,44 used=0,0
+after policy=75 reads=366179 faults=230953,181768 issued=32104,19483 denied=46490,166403 consumed=32001,19407 expired=7,44 used=96,32
+policy=75 memcached n=117561 ops_s=19592.6 p50_us=38.93 p99_us=371.10 start_ns=85000085004 elapsed_ns=6000288105
+policy=75 redis n=108154 ops_s=18025.8 p50_us=47.99 p99_us=154.38 start_ns=85000120647 elapsed_ns=5999966777
+loading=101
+before policy=101 reads=368431 faults=233085,181892 issued=32104,19483 denied=46490,166411 consumed=32001,19407 expired=103,76 used=0,0
+after policy=101 reads=711127 faults=433799,310378 issued=34557,31729 denied=70476,285895 consumed=34443,31536 expired=103,76 used=11,117
+policy=101 memcached n=118398 ops_s=19733.3 p50_us=38.28 p99_us=370.52 start_ns=100000105723 elapsed_ns=5999922583
+policy=101 redis n=111724 ops_s=18620.8 p50_us=45.93 p99_us=155.93 start_ns=100000049876 elapsed_ns=5999971930
+loading=off
+before policy=off reads=713441 faults=435976,310520 issued=34557,31729 denied=70512,285902 consumed=34443,31543 expired=114,186 used=0,0
+after policy=off reads=1026169 faults=637435,443849 issued=34557,31729 denied=70512,285902 consumed=34443,31543 expired=114,186 used=0,0
+policy=off memcached n=117489 ops_s=19581.9 p50_us=38.99 p99_us=343.60 start_ns=115000153096 elapsed_ns=5999863183
+policy=off redis n=105979 ops_s=17663.1 p50_us=48.70 p99_us=158.90 start_ns=115000001913 elapsed_ns=6000034336
+loading=50
+before policy=50 reads=1028409 faults=639551,443979 issued=34557,31729 denied=70512,285902 consumed=34443,31543 expired=114,186 used=0,0
+after policy=50 reads=1366200 faults=829934,576572 issued=44008,38454 denied=90002,411730 consumed=43834,38204 expired=114,186 used=60,64
+policy=50 memcached n=117701 ops_s=19616.9 p50_us=38.70 p99_us=348.10 start_ns=129000027466 elapsed_ns=5999987412
+policy=50 redis n=110707 ops_s=18451.4 p50_us=45.94 p99_us=156.97 start_ns=129000095707 elapsed_ns=5999917351
+loading=25
+before policy=25 reads=1368681 faults=832301,576694 issued=44012,38454 denied=90002,411737 consumed=43838,38208 expired=174,246 used=0,0
+after policy=25 reads=1700108 faults=1021258,706166 issued=49897,47181 denied=114860,532606 consumed=49691,46839 expired=174,246 used=32,96
+policy=25 memcached n=114884 ops_s=19147.3 p50_us=39.68 p99_us=359.43 start_ns=143000044376 elapsed_ns=6000019432
+policy=25 redis n=109765 ops_s=18294.2 p50_us=46.79 p99_us=155.52 start_ns=143000042820 elapsed_ns=5999987529
+loading=50
+before policy=50 reads=1702504 faults=1023535,706286 issued=49900,47183 denied=114863,532613 consumed=49694,46844 expired=206,339 used=0,0
+after policy=50 reads=2035248 faults=1210701,837149 issued=59289,54046 denied=135336,656141 consumed=59021,53643 expired=206,339 used=62,64
+policy=50 memcached n=117065 ops_s=19510.8 p50_us=38.92 p99_us=359.36 start_ns=157000003715 elapsed_ns=6000002228
+policy=50 redis n=109444 ops_s=18240.9 p50_us=46.83 p99_us=157.54 start_ns=157000100959 elapsed_ns=5999915882
+loading=off
+before policy=off reads=2037728 faults=1213063,837270 issued=59292,54046 denied=135338,656149 consumed=59026,53643 expired=266,403 used=0,0
+after policy=off reads=2366317 faults=1406737,973687 issued=59292,54046 denied=135338,656149 consumed=59026,53643 expired=266,403 used=0,0
+policy=off memcached n=115582 ops_s=19264.0 p50_us=39.27 p99_us=360.66 start_ns=171000121853 elapsed_ns=5999903283
+policy=off redis n=108447 ops_s=18074.6 p50_us=47.32 p99_us=152.88 start_ns=171000034169 elapsed_ns=5999980973
+loading=25
+before policy=25 reads=2368786 faults=1409088,973816 issued=59292,54046 denied=135338,656149 consumed=59026,53643 expired=266,403 used=0,0
+after policy=25 reads=2698393 faults=1597105,1102312 issued=64449,63588 denied=162883,775527 consumed=64151,63089 expired=266,403 used=32,96
+policy=25 memcached n=115705 ops_s=19284.1 p50_us=39.44 p99_us=361.50 start_ns=185000024116 elapsed_ns=6000022884
+policy=25 redis n=109636 ops_s=18272.8 p50_us=46.89 p99_us=157.10 start_ns=185000066905 elapsed_ns=5999942008
+loading=75
+before policy=75 reads=2700717 faults=1599288,1102458 issued=64449,63588 denied=162897,775536 consumed=64151,63089 expired=298,499 used=0,0
+after policy=75 reads=3028521 faults=1781916,1236265 issued=75531,65597 denied=179844,905229 consumed=75137,65066 expired=298,499 used=96,32
+policy=75 memcached n=117894 ops_s=19649.1 p50_us=38.71 p99_us=351.99 start_ns=199000038143 elapsed_ns=5999977385
+policy=75 redis n=107971 ops_s=17995.2 p50_us=47.65 p99_us=158.01 start_ns=199000047359 elapsed_ns=5999993184
+loading=101
+before policy=101 reads=3030861 faults=1784102,1236410 issued=75541,65601 denied=179844,905233 consumed=75143,65073 expired=398,528 used=0,0
+after policy=101 reads=3359499 faults=1971350,1365170 issued=78044,77399 denied=210060,1024466 consumed=77629,76760 expired=398,528 used=17,111
+policy=101 memcached n=115709 ops_s=19284.9 p50_us=39.33 p99_us=342.79 start_ns=213000026971 elapsed_ns=5999986152
+policy=101 redis n=111598 ops_s=18599.7 p50_us=45.99 p99_us=155.43 start_ns=213000027031 elapsed_ns=5999990379
+loading=25
+before policy=25 reads=3361839 faults=1973558,1365306 issued=78044,77399 denied=210060,1024476 consumed=77629,76760 expired=415,639 used=0,0
+after policy=25 reads=3689429 faults=2157782,1495938 issued=82817,86859 denied=234842,1146246 consumed=82370,86124 expired=415,639 used=32,96
+policy=25 memcached n=115450 ops_s=19242.0 p50_us=39.51 p99_us=355.73 start_ns=227000133658 elapsed_ns=5999888961
+policy=25 redis n=111257 ops_s=18542.9 p50_us=46.27 p99_us=151.85 start_ns=227000183651 elapsed_ns=5999968805
+loading=75
+before policy=75 reads=3691672 faults=2159895,1496073 issued=82817,86859 denied=234842,1146254 consumed=82370,86125 expired=447,734 used=0,0
+after policy=75 reads=4019793 faults=2339738,1629985 issued=95935,89763 denied=248526,1274990 consumed=95393,88997 expired=447,734 used=95,32
+policy=75 memcached n=117155 ops_s=19526.2 p50_us=39.01 p99_us=354.73 start_ns=241000133330 elapsed_ns=5999880798
+policy=75 redis n=108762 ops_s=18127.4 p50_us=47.15 p99_us=155.73 start_ns=241000146398 elapsed_ns=5999862180
+loading=50
+before policy=50 reads=4022044 faults=2341865,1630118 issued=95935,89763 denied=248526,1274996 consumed=95393,89000 expired=542,763 used=0,0
+after policy=50 reads=4352035 faults=2526416,1761439 issued=104948,96341 denied=267411,1398870 consumed=104342,95515 expired=542,763 used=64,63
+policy=50 memcached n=117594 ops_s=19599.0 p50_us=38.85 p99_us=353.90 start_ns=255000017473 elapsed_ns=6000008381
+policy=50 redis n=109551 ops_s=18258.5 p50_us=46.79 p99_us=158.66 start_ns=255000015388 elapsed_ns=6000004267
+loading=101
+before policy=101 reads=4354451 faults=2528720,1761556 issued=104948,96343 denied=267411,1398878 consumed=104343,95517 expired=605,826 used=0,0
+after policy=101 reads=4681340 faults=2714862,1889800 issued=107235,108130 denied=297846,1517631 consumed=106619,107187 expired=605,826 used=11,117
+policy=101 memcached n=115166 ops_s=19194.4 p50_us=39.55 p99_us=354.04 start_ns=269000042813 elapsed_ns=5999983283
+policy=101 redis n=111167 ops_s=18527.8 p50_us=46.31 p99_us=152.54 start_ns=269000041608 elapsed_ns=6000004946
+loading=off
+before policy=off reads=4683794 faults=2717178,1889940 issued=107235,108130 denied=297846,1517639 consumed=106619,107192 expired=616,938 used=0,0
+after policy=off reads=5008860 faults=2907265,2026514 issued=107235,108130 denied=297846,1517639 consumed=106619,107192 expired=616,938 used=0,0
+policy=off memcached n=116052 ops_s=19342.1 p50_us=39.26 p99_us=347.62 start_ns=284000065247 elapsed_ns=5999967164
+policy=off redis n=108563 ops_s=18093.8 p50_us=47.19 p99_us=152.65 start_ns=284000006662 elapsed_ns=6000019042
+loading=101
+before policy=101 reads=5011199 faults=2909494,2026630 issued=107235,108130 denied=297846,1517639 consumed=106619,107192 expired=616,938 used=0,0
+after policy=101 reads=5339890 faults=3096070,2154131 issued=109963,121612 denied=327668,1634868 consumed=109341,120552 expired=616,938 used=6,122
+policy=101 memcached n=115534 ops_s=19255.8 p50_us=39.39 p99_us=366.52 start_ns=299000085865 elapsed_ns=5999958413
+policy=101 redis n=111940 ops_s=18657.0 p50_us=46.05 p99_us=150.44 start_ns=299000123504 elapsed_ns=5999883205
+loading=25
+before policy=25 reads=5342172 faults=3098241,2154249 issued=109963,121612 denied=327668,1634875 consumed=109341,120554 expired=622,1058 used=0,0
+after policy=25 reads=5671227 faults=3284094,2283218 issued=114223,133086 denied=353738,1753357 consumed=113569,131932 expired=622,1058 used=32,96
+policy=25 memcached n=115931 ops_s=19321.9 p50_us=39.34 p99_us=348.97 start_ns=314000058694 elapsed_ns=5999984810
+policy=25 redis n=111547 ops_s=18591.5 p50_us=46.11 p99_us=153.91 start_ns=314000129485 elapsed_ns=5999892349
+loading=75
+before policy=75 reads=5673483 faults=3286203,2283368 issued=114223,133086 denied=353738,1753364 consumed=113569,131934 expired=654,1152 used=0,0
+after policy=75 reads=6009419 faults=3478286,2415704 issued=125146,135448 denied=364653,1880930 consumed=124396,134264 expired=654,1152 used=96,32
+policy=75 memcached n=118246 ops_s=19708.0 p50_us=38.52 p99_us=364.42 start_ns=329000134741 elapsed_ns=5999883339
+policy=75 redis n=107078 ops_s=17846.6 p50_us=48.22 p99_us=155.55 start_ns=329000088588 elapsed_ns=5999924278
+loading=off
+before policy=off reads=6011971 faults=3480721,2415824 issued=125152,135448 denied=364690,1880937 consumed=124403,134270 expired=749,1178 used=0,0
+after policy=off reads=6345906 faults=3681376,2550739 issued=125152,135448 denied=364690,1880937 consumed=124403,134270 expired=749,1178 used=0,0
+policy=off memcached n=117068 ops_s=19511.5 p50_us=38.96 p99_us=358.29 start_ns=344000065731 elapsed_ns=5999951158
+policy=off redis n=107245 ops_s=17874.3 p50_us=48.11 p99_us=155.93 start_ns=344000060291 elapsed_ns=5999971833
+loading=50
+before policy=50 reads=6348269 faults=3683619,2550864 issued=125152,135448 denied=364690,1880937 consumed=124403,134270 expired=749,1178 used=0,0
+after policy=50 reads=6682962 faults=3872273,2683058 issued=134281,141695 denied=384029,2005937 consumed=133468,140453 expired=749,1178 used=64,64
+policy=50 memcached n=116408 ops_s=19401.0 p50_us=39.05 p99_us=366.31 start_ns=358000012708 elapsed_ns=6000101860
+policy=50 redis n=109981 ops_s=18330.4 p50_us=46.95 p99_us=154.14 start_ns=358000139135 elapsed_ns=5999919126
+loading=off
+before policy=off reads=6685402 faults=3874599,2683180 issued=134281,141695 denied=384044,2005945 consumed=133468,140453 expired=813,1242 used=0,0
+after policy=off reads=7011980 faults=4067551,2818268 issued=134281,141695 denied=384044,2005945 consumed=133468,140453 expired=813,1242 used=0,0
+policy=off memcached n=113908 ops_s=18984.5 p50_us=40.02 p99_us=353.30 start_ns=372000149716 elapsed_ns=6000044828
+policy=off redis n=107393 ops_s=17898.8 p50_us=47.87 p99_us=153.42 start_ns=372000055282 elapsed_ns=5999994939
+loading=50
+before policy=50 reads=7014461 faults=4069922,2818387 issued=134281,141695 denied=384044,2005945 consumed=133468,140453 expired=813,1242 used=0,0
+after policy=50 reads=7347030 faults=4257099,2948687 issued=142979,149820 denied=405035,2127914 consumed=142102,148514 expired=813,1242 used=64,64
+policy=50 memcached n=116428 ops_s=19404.9 p50_us=39.15 p99_us=360.13 start_ns=386000104681 elapsed_ns=5999938279
+policy=50 redis n=109957 ops_s=18326.6 p50_us=46.60 p99_us=155.07 start_ns=386000148042 elapsed_ns=5999860774
+loading=101
+before policy=101 reads=7349445 faults=4259389,2948814 issued=142982,149820 denied=405044,2127922 consumed=142104,148514 expired=878,1306 used=0,0
+after policy=101 reads=7681715 faults=4450008,3075463 issued=145950,163487 denied=436736,2243763 consumed=145059,162066 expired=878,1306 used=13,115
+policy=101 memcached n=115504 ops_s=19250.9 p50_us=39.33 p99_us=361.52 start_ns=400000072612 elapsed_ns=5999942687
+policy=101 redis n=111406 ops_s=18567.8 p50_us=46.10 p99_us=151.64 start_ns=400000072347 elapsed_ns=5999946193
+loading=25
+before policy=25 reads=7684037 faults=4452186,3075611 issued=145958,163487 denied=436736,2243765 consumed=145064,162069 expired=894,1418 used=0,0
+after policy=25 reads=8013202 faults=4639209,3203800 issued=151202,173864 denied=462893,2361696 consumed=150276,172350 expired=894,1418 used=32,96
+policy=25 memcached n=114965 ops_s=19161.0 p50_us=39.71 p99_us=351.75 start_ns=414000075080 elapsed_ns=5999948646
+policy=25 redis n=110060 ops_s=18343.3 p50_us=46.64 p99_us=155.25 start_ns=414000023511 elapsed_ns=6000004177
+loading=75
+before policy=75 reads=8015701 faults=4641572,3203943 issued=151202,173864 denied=462911,2361704 consumed=150276,172355 expired=926,1509 used=0,0
+after policy=75 reads=8345670 faults=4822789,3337547 issued=163460,178417 denied=476420,2488255 consumed=162439,176875 expired=926,1510 used=95,32
+policy=75 memcached n=117348 ops_s=19558.3 p50_us=38.89 p99_us=352.27 start_ns=428000139496 elapsed_ns=5999913487
+policy=75 redis n=109788 ops_s=18298.2 p50_us=46.72 p99_us=153.43 start_ns=428000075658 elapsed_ns=5999942526
+apps-finished
