@@ -64,7 +64,7 @@
  	// pr_info("%s called and req=%p, start=0x%lx, len=%lu\n", __func__, req, start, len);
 +	/* This Leap build transfers exactly one aligned swap page. */
 +	if (!req->bio || req->bio->bi_next || len != IS_PAGE_SIZE ||
-+	    (start & (IS_PAGE_SIZE - 1)) || req->bio->bi_vcnt != 1)
++	    (start & (IS_PAGE_SIZE - 1)) || bio_cur_bytes(req->bio) != IS_PAGE_SIZE)
 +		return -EIO;
  	gb_index = start >> ONE_GB_SHIFT;
  	end_index = (start + len - IS_PAGE_SIZE) >> ONE_GB_SHIFT;

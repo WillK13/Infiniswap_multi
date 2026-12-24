@@ -1,0 +1,16 @@
+# d379785, first run. Serial log showed I/O errors during dd before swapon.
+IPoIB-ready
+module-loaded reads=0
+portal-ready
+block-ready
+swap-ready baseline_reads=1
+data-verified
+faults=45618,49653
+issued=22184,13677
+denied=34856,37528
+consumed=22182,13638
+expired=2,39
+used=0,0
+pswpin 131131 pswpout 65558
+rdma_reads=70185
+RDMA-read-confirmed

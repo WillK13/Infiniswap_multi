@@ -12,6 +12,20 @@ cp /bin/busybox root/bin/
 cp "$here/../infiniswap_bd/infiniswap.ko" root/
 sed -n '/^#include <stdio.h>/,/^}$/p' "$here/vm_smoke.sh" > stress.c
 gcc -static -O2 stress.c -o root/stress
+if [[ -n ${APPROOT:-} ]]; then
+  mkdir -p root/{etc,lib,lib64}
+  printf 'nobody:x:65534:65534:nobody:/:/bin/false\n' >root/etc/passwd
+  printf 'nogroup:x:65534:\n' >root/etc/group
+  for bin in memcached redis-server; do
+    cp -L "$APPROOT/usr/bin/$bin" root/bin/
+    LD_LIBRARY_PATH="$APPROOT/usr/lib/x86_64-linux-gnu" ldd "root/bin/$bin" >libs
+    if grep 'not found' libs; then exit 1; fi
+    awk '$2=="=>" && $3~/^\// {print $3}' libs | while read -r lib; do cp -L "$lib" root/lib/; done
+  done
+  cp -L /lib64/ld-linux-x86-64.so.2 root/lib64/
+  gcc -static -Wall -O2 "$here/getbench.c" -o root/bin/getbench
+  cp "$here/app_trials.sh" root/
+fi
 cat >root/init <<'INIT'
 #!/bin/busybox sh
 /bin/busybox --install -s /bin
@@ -66,8 +80,16 @@ test -b /dev/infiniswap0
 test -e /sys/block/infiniswap0
 report block-ready
 # Trigger first-slab placement before activating swap. This is read-only.
+check_io() {
+  if dmesg | grep -E 'I/O error|BUG:|WARNING: CPU:|Oops:'; then
+    report kernel-error
+    exit 1
+  fi
+}
+echo 0 > /sys/block/infiniswap0/queue/read_ahead_kb
 dd if=/dev/infiniswap0 of=/dev/null bs=4096 count=8192
 sleep 6
+check_io
 mkswap /dev/infiniswap0
 swapon /dev/infiniswap0
 base=$(cat "$r")
@@ -88,12 +110,14 @@ start redis_pid
 b=$pid
 wait "$a"
 wait "$b"
+check_io
 report data-verified
 for k in faults issued denied consumed expired used; do report "$k=$(cat "$p/$k")"; done
 report "$(grep pswp /proc/vmstat | tr '\n' ' ')"
 report "rdma_reads=$(cat "$r")"
 test "$(cat "$r")" -gt "$base"
 report RDMA-read-confirmed
+if test -f /app_trials.sh; then . /app_trials.sh; fi
 INIT
 chmod +x root/init
 (cd root && find . | cpio -o -H newc) >"$out"
