@@ -1,5 +1,17 @@
 --- a/infiniswap_bd/infiniswap.h
 +++ b/infiniswap_bd/infiniswap.h
+@@ -196,7 +196,7 @@
+ //backup disk / swap space  size (GB)
+-#ifdef USER_STACKBD_SIZE
+-	#define STACKBD_SIZE_G	USER_STACKBD_SIZE
+-#else
+-	#define STACKBD_SIZE_G	12
++#ifdef MULTI_SWAP_GIB
++	#define STACKBD_SIZE_G	MULTI_SWAP_GIB
++#else
++	#define STACKBD_SIZE_G	4
+ #endif
+ 
 @@ -438,6 +438,8 @@
  #define CTX_W_IN_FLIGHT	2
  
