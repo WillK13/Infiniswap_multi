@@ -1,0 +1,43 @@
+# ff28348, Dec 24 2026, 4 GiB, multi_reverse. Unique measurement lines from node0 serial.
+IPoIB-ready
+module-loaded reads=0
+portal-ready
+block-ready
+swap-ready baseline_reads=1
+data-verified
+faults=42255,46216
+issued=22124,20593
+denied=26961,34809
+consumed=22034,20587
+expired=90,6
+used=0,0
+pswpin 131186 pswpout 65559
+rdma_reads=66857
+RDMA-read-confirmed
+before policy=solo_mem reads=68907 faults=44311,46216 issued=22124,20593 denied=26961,34809 consumed=22034,20587 expired=90,6 used=0,0
+after policy=solo_mem reads=198219 faults=189748,46216 issued=22124,20593 denied=26961,34809 consumed=22034,20587 expired=90,6 used=0,0
+policy=solo_mem memcached n=95106 ops_s=15851.0 p50_us=46.69 p99_us=456.85 start_ns=86000058095 elapsed_ns=6000016472
+before policy=solo_redis reads=198283 faults=189784,46244 issued=22124,20593 denied=26961,34809 consumed=22034,20587 expired=90,6 used=0,0
+after policy=solo_redis reads=313927 faults=189784,162245 issued=22124,20593 denied=26961,34809 consumed=22034,20587 expired=90,6 used=0,0
+policy=solo_redis redis n=92239 ops_s=15373.2 p50_us=53.37 p99_us=168.11 start_ns=102000079724 elapsed_ns=5999968528
+before policy=off reads=316081 faults=191807,162389 issued=22124,20593 denied=26961,34809 consumed=22034,20587 expired=90,6 used=0,0
+after policy=off reads=558089 faults=328685,270033 issued=22124,20593 denied=26961,34809 consumed=22034,20587 expired=90,6 used=0,0
+policy=off memcached n=90985 ops_s=15161.8 p50_us=50.53 p99_us=449.13 start_ns=117000059229 elapsed_ns=6000956316
+policy=off redis n=85541 ops_s=14256.9 p50_us=60.01 p99_us=195.68 start_ns=117000065097 elapsed_ns=5999952209
+before policy=25 reads=560535 faults=331022,270172 issued=22124,20593 denied=26961,34809 consumed=22034,20587 expired=90,6 used=0,0
+after policy=25 reads=808159 faults=464878,367670 issued=27065,33151 denied=48842,122713 consumed=26944,33049 expired=90,6 used=31,96
+policy=25 memcached n=91885 ops_s=15313.7 p50_us=49.83 p99_us=443.70 start_ns=132000129379 elapsed_ns=6000190545
+policy=25 redis n=87390 ops_s=14565.2 p50_us=58.51 p99_us=201.19 start_ns=132000129435 elapsed_ns=5999915760
+before policy=75 reads=810559 faults=467155,367802 issued=27066,33151 denied=48859,122720 consumed=26944,33049 expired=122,102 used=0,0
+after policy=75 reads=1056248 faults=596056,471689 issued=37843,36391 denied=62077,222618 consumed=37625,36257 expired=122,102 used=96,32
+policy=75 memcached n=92235 ops_s=15371.6 p50_us=49.95 p99_us=462.48 start_ns=147000145316 elapsed_ns=6000347689
+policy=75 redis n=85132 ops_s=14188.9 p50_us=60.57 p99_us=199.40 start_ns=147000139423 elapsed_ns=5999901412
+before policy=50 reads=1058723 faults=598391,471838 issued=37843,36391 denied=62077,222626 consumed=37626,36259 expired=217,132 used=0,0
+after policy=50 reads=1302863 faults=727411,571550 issued=46031,44657 denied=79182,314631 consumed=45750,44461 expired=217,132 used=64,64
+policy=50 memcached n=91111 ops_s=15185.3 p50_us=50.38 p99_us=446.83 start_ns=162000084342 elapsed_ns=5999944884
+policy=50 redis n=85785 ops_s=14297.7 p50_us=60.30 p99_us=201.21 start_ns=162000089015 elapsed_ns=5999935153
+before policy=101 reads=1305184 faults=729602,571684 issued=46031,44657 denied=79184,314639 consumed=45750,44461 expired=281,196 used=0,0
+after policy=101 reads=1552468 faults=865290,667853 issued=49110,58377 denied=104581,401406 consumed=48810,58072 expired=281,196 used=19,109
+policy=101 memcached n=91830 ops_s=15305.0 p50_us=50.07 p99_us=430.44 start_ns=177000063657 elapsed_ns=5999996371
+policy=101 redis n=87245 ops_s=14540.7 p50_us=58.60 p99_us=194.44 start_ns=177000039539 elapsed_ns=6000046747
+apps-finished

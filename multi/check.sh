@@ -29,3 +29,7 @@ else:
     raise SystemExit('Invalid zero-operation run was accepted')
 PY
 fi
+python3 -B test_reports.py
+"${CC:-cc}" -Wall -Wextra -Werror -fsyntax-only getbench.c
+bash -n hardware_image.sh
+sh -n app_trials.sh

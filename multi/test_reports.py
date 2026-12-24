@@ -26,3 +26,21 @@ if pilot.exists():
     else:
         raise AssertionError("accepted a failed donor")
     print("PASS: rejected fallback-only pilot")
+real = Path(__file__).with_name("cloudlab.log")
+if real.exists() and real.read_text().strip().endswith("apps-finished"):
+    lines = real.read_text().splitlines()
+    rows = parse(lines)
+    assert len(rows)==12
+    assert all(int(r["system_reads"])>0 for r in rows)
+    assert all(r["issued"]>0 for r in rows if r["policy"].isdigit())
+    for i,line in enumerate(lines):
+        if line.startswith("after policy=75 "):
+            invalid = lines.copy()
+            invalid[i] = line.split(" used=")[0]+" used=97,0"
+            try:
+                parse(invalid)
+            except ValueError as err:
+                assert "segment budget" in str(err)
+            else:
+                raise AssertionError("accepted quota breach")
+    print("PASS: 12 CloudLab rows, active prefetch policies and quota rejection")
