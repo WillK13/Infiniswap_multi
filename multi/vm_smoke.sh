@@ -1,6 +1,8 @@
 #!/bin/bash
 # QEMU only. No access to host disks, network or host swap.
 set -euo pipefail
+pct=${2:-75}
+case "$pct" in 0|25|50|75|100|101) ;; *) echo "Expected 0,25,50,75,100,101"; exit 2;; esac
 kernel=$(realpath "$1/arch/x86/boot/bzImage")
 driver=$(realpath "$(dirname "$0")/../infiniswap_bd/infiniswap.ko")
 tmp=$(mktemp -d)
@@ -39,6 +41,8 @@ set -e
 uname -r
 p=/sys/module/swap_state/parameters
 ls "$p"
+insmod /infiniswap.ko
+cat /sys/module/infiniswap/parameters/rdma_reads
 mkswap /dev/vda
 swapon /dev/vda
 echo 128 > "$p/pages_budget"
@@ -55,10 +59,32 @@ grep pswp /proc/vmstat
 for k in faults issued denied consumed expired used; do echo "$k=$(cat "$p/$k")"; done
 echo SMOKE_DONE
 INIT
+sed -i "s/^echo 75 /echo $pct /" root/init
 chmod +x root/init
 (cd root && find . | cpio -o -H newc) >ramfs
 truncate -s 512M scratch
-timeout 120 qemu-system-x86_64 -machine accel=kvm:tcg -m 192M -smp 2 -nic none -display none -serial stdio -no-reboot -kernel "$kernel" -initrd ramfs -append 'console=ttyS0 quiet panic=1' -drive file=scratch,format=raw,if=virtio | tee serial
+timeout 120 qemu-system-x86_64 -machine accel=kvm:tcg -m 192M -smp 2 -nic none -display none -serial file:serial -monitor none -no-reboot -kernel "$kernel" -initrd ramfs -append 'console=ttyS0 quiet panic=1' -drive file=scratch,format=raw,if=virtio || { cat serial; exit 1; }
+cat serial
 grep -q SMOKE_DONE serial
 grep -Eq '^faults=[1-9][0-9]*,[1-9]' serial
 grep -Eq '^pswpin +[1-9]' serial
+
+python3 - "$pct" <<'PYTHON'
+import re, sys
+text = open("serial").read()
+pct = int(sys.argv[1])
+if len(set(re.findall(r"^verified pid=(\d+)", text, re.M))) != 2:
+    sys.exit("Both workers must verify their data")
+if re.search(r"BUG:|Oops:|Kernel panic|WARNING: CPU:", text):
+    sys.exit("Guest kernel error")
+stats = {k:(int(a),int(b)) for k,a,b in re.findall(
+    r"^(issued|used|expired|consumed|denied)=(\d+),(\d+)", text, re.M)}
+for i in range(2):
+    issued = stats["issued"][i]
+    excluded = pct == (0 if i == 0 else 100)
+    if excluded != (issued == 0) or (excluded and not stats["denied"][i]):
+        sys.exit("Unexpected prefetch activity for stream %d" % i)
+    if issued != sum(stats[k][i] for k in ("consumed","expired","used")):
+        sys.exit("Unbalanced speculative page accounting")
+print("PASS: guest data, prefetch activity and accounting at mem_pct=%d" % pct)
+PYTHON

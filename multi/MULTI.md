@@ -21,7 +21,22 @@ Use fresh checkouts. The script checks the Leap pin and patches both trees once.
     make x86_64_defconfig
     make -j4 mm/swap_state.o
 
-For boot, start from a known-good test-node config, with swap, memory cgroups, swap accounting, sysfs and the right InfiniBand drivers enabled. Run make olddefconfig and build the entire kernel and modules. Retain a known-good boot entry and console recovery. Use isolated disposable machines only. The kernel and driver integration still require a Linux build and hardware validation.
+For boot, start from a known-good test-node config, with swap, memory cgroups, swap accounting, sysfs and the right InfiniBand drivers enabled. Run make olddefconfig and build the entire kernel and modules. Retain a known-good boot entry and console recovery. Use isolated disposable machines only. The Ubuntu 22.04 build and isolated guest test below cover local swap. Hardware remote swap remains unverified.
+
+### CloudLab build and VM regression
+
+From the fork root, use clean sibling checkouts. Skip the separate prepare step above because build_cloudlab.sh runs it. Dependencies include build-essential, bc, libssl-dev, libelf-dev, bison, flex, cpio, busybox-static and qemu-system-x86. Use the pinned Leap revision from prepare.sh.
+
+    git clone --depth 1 -b dev https://github.com/SymbioticLab/Leap.git ../Leap
+    bash multi/check.sh
+    JOBS=20 bash multi/build_cloudlab.sh ../Leap
+    bash multi/vm_smoke.sh ../Leap 75
+    bash multi/vm_smoke.sh ../Leap 0
+    bash multi/vm_smoke.sh ../Leap 100
+
+The build keeps COMMON symbols in the x86 BSS region and allocates module globals at link time. Omitting this with GCC 11 and -fcommon caused guest crashes. The networkless VM loads the driver but swaps to a temporary virtio disk. Two 128 MiB workers each verify one word per page twice in a 192 MiB guest. The two extreme splits test whether a zero quota prevents speculation while demand reads still work.
+
+On Dec 23, 2026 the first successful diagnostic guest run at 75/25 and 128 slots recorded 119278 page-ins and 68767 page-outs. In worker order, faults were 27542/27673, issued 32302/31602, denied 5327/2423, consumed 31400/31390, expired 902/212, outstanding 0/0. The split caps simultaneous outstanding pages, not cumulative issues. Both workers verified. This single run used the diagnostic version of the harness. It establishes no application speedup or RDMA swap result.
 
 ## Two-node test
 

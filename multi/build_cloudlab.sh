@@ -8,6 +8,11 @@ bash "$here/prepare.sh" "$kernel"
 sed -i '/^#define LOOKUP_BDEV(x)/c\#ifdef HAVE_LOOKUP_BDEV_PATCH\n#define LOOKUP_BDEV(x) lookup_bdev((x), 0)\n#else\n#define LOOKUP_BDEV(x) lookup_bdev((x))\n#endif' "$bd/is_mq.c"
 sed -i 's/bi_private = uint64_from_ptr(ctx);/bi_private = (void *)ctx;/' "$bd/is_main.c"
 cd "$kernel"
+# 4.4 x86 omits COMMON from the region cleared at boot. With -fcommon
+# that can leave critical globals beyond __bss_stop.
+lds=arch/x86/kernel/vmlinux.lds.S
+grep -Fq '*(COMMON)' "$lds" || sed -i '/^[[:space:]]*[*]([.]bss)$/a *(COMMON)' "$lds"
+grep -Fq '*(COMMON)' "$lds"
 make x86_64_defconfig
 for opt in CONFIGFS_FS INFINIBAND INFINIBAND_USER_ACCESS INFINIBAND_ADDR_TRANS INFINIBAND_IPOIB MLX4_CORE MLX4_EN MLX4_INFINIBAND MEMCG MEMCG_SWAP MEMCG_SWAP_ENABLED VIRTIO_PCI VIRTIO_BLK VIRTIO_NET BLK_DEV_INITRD DEVTMPFS DEVTMPFS_MOUNT BLK_DEV_LOOP SCSI_VIRTIO NET_9P NET_9P_VIRTIO 9P_FS IGB IXGBE BNX2 BNX2X SCSI_MPT2SAS MEGARAID_SAS BLK_DEV_SD SATA_AHCI EFI EFI_STUB; do
     scripts/config -e "$opt"
@@ -15,7 +20,7 @@ done
 make olddefconfig
 flags=(-j"${JOBS:-12}" KCFLAGS="-fno-pie -fcommon" HOSTCFLAGS="-O2 -fcommon")
 make "${flags[@]}" bzImage modules
-make "${flags[@]}" M="$bd" KBUILD_EXTRA_SYMBOLS= modules
+make "${flags[@]}" M="$bd" KBUILD_EXTRA_SYMBOLS= LDFLAGS_MODULE=-d modules
 nm -u "$bd/infiniswap.ko" | awk '{print $NF}' | sort -u > multi.required
 awk '{print $2}' Module.symvers | sort -u > multi.exported
 comm -23 multi.required multi.exported > multi.unresolved
