@@ -53,4 +53,5 @@ int main(void){
     pages_budget=0;
     assert(multi_read(swp_entry(0,13),0,NULL,0,0)==pages+13 && reads==4);
     puts("PASS: interleaved forward/reverse misses, 3:1 cap, consumption, eviction, demand-only");
+    return 0;
 }
