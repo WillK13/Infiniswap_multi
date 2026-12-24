@@ -4,9 +4,11 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 kernel=$(cd "$1" && pwd)
 bd=$(cd "$here/../infiniswap_bd" && pwd)
+git -C "$bd/.." apply --check "$here/bio44.patch"
 bash "$here/prepare.sh" "$kernel"
+git -C "$bd/.." apply "$here/bio44.patch"
+git -C "$bd/.." apply "$here/write44.patch"
 sed -i '/^#define LOOKUP_BDEV(x)/c\#ifdef HAVE_LOOKUP_BDEV_PATCH\n#define LOOKUP_BDEV(x) lookup_bdev((x), 0)\n#else\n#define LOOKUP_BDEV(x) lookup_bdev((x))\n#endif' "$bd/is_mq.c"
-sed -i 's/bi_private = uint64_from_ptr(ctx);/bi_private = (void *)ctx;/' "$bd/is_main.c"
 cd "$kernel"
 # 4.4 x86 omits COMMON from the region cleared at boot. With -fcommon
 # that can leave critical globals beyond __bss_stop.

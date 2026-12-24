@@ -20,7 +20,7 @@ mount -t proc proc /proc
 mount -t sysfs sysfs /sys
 mount -t devtmpfs devtmpfs /dev
 grep -qw multi_disposable /proc/cmdline || exec /bin/sh
-(sleep 240; reboot -f) &
+(sleep 300; reboot -f) &
 # No physical disk or control network is mounted or configured.
 finish() {
   set +e
@@ -38,7 +38,7 @@ report() {
 echo 4 >/proc/sys/kernel/printk
 ip link set ib0 up
 ip addr add 172.29.174.1/30 dev ib0
-for i in $(seq 1 30); do
+for i in $(seq 1 55); do
   if ping -c 1 -W 1 172.29.174.2 >/dev/null; then break; fi
   sleep 1
 done
