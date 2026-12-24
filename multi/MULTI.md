@@ -1,6 +1,8 @@
 # Multi_Infiniswap • segmented prefetch experiment
 
-[CloudLab results](RESULTS.md) · [Measured counters](cloudlab.log) · [CSV](cloudlab.csv)
+[Repeated trials and confidence intervals](report.pdf) · [Reproduce the analysis](REPEAT.md)
+
+[Original pilot](RESULTS.md) · [Measured counters](cloudlab.log) · [CSV](cloudlab.csv)
 
 Does weighting a fixed speculative swap budget help both applications under pressure? Compare per-app p99 and ops/s with the same predictor, data and memory limits. Treat a throughput gain with worse Redis p99 as a tradeoff.
 
