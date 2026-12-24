@@ -73,3 +73,7 @@ The pilot uses fresh services in separate 90 MiB cgroups for each policy, with a
 Use one complete boot per capture. Pair reads are shared by both rows. All counter deltas are taken around the timed clients. Never sum the duplicated read count. Confirm both clients operated under swap pressure and inspect denied counts before drawing conclusions about the split.
 
 Add multi_reverse to the disposable boot arguments for an additional batch with each application alone under demand-only swap, followed by the five paired tests in reverse order. Keep the RAM limits and clients identical. The timer starts after both services have filled. The watchdog reboots the test kernel after 300 seconds even if a service stalls.
+
+### Donor sizing
+
+The first mixed application run (pilot.log) exhausted memory registration on the eighth 1 GiB bind. The donor process had a locked-memory limit of 8,231,580 KiB. Its RDMA read counter on the compute side stopped at 434116. The 25/75 and demand-only windows thus used fallback and the batch must fail check_apps.py. The experimental patch now sets the swap volume to 4 GiB by default, overriding USER_STACKBD_SIZE. The backing loop file remains larger. Start a fresh donor per boot and monitor registration errors. A positive read delta establishes some RDMA activity only. Do not infer that every swap request used RDMA.

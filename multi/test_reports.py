@@ -17,3 +17,12 @@ for old,new in [("apps-finished",""),("n=600","n=0"),("reads=40","reads=20"),("p
         continue
     raise AssertionError(old)
 print("PASS: receiver, completeness, activity, identities, alignment and kernel errors")
+pilot = Path(__file__).with_name("pilot.log")
+if pilot.exists():
+    try:
+        parse(pilot.read_text().splitlines())
+    except ValueError as err:
+        assert "inactive RDMA" in str(err)
+    else:
+        raise AssertionError("accepted a failed donor")
+    print("PASS: rejected fallback-only pilot")
