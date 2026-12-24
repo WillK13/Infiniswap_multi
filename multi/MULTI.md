@@ -77,3 +77,21 @@ Add multi_reverse to the disposable boot arguments for an additional batch with 
 ### Donor sizing
 
 The first mixed application run (pilot.log) exhausted memory registration on the eighth 1 GiB bind. The donor process had a locked-memory limit of 8,231,580 KiB. Its RDMA read counter on the compute side stopped at 434116. The 25/75 and demand-only windows thus used fallback and the batch must fail check_apps.py. The experimental patch now sets the swap volume to 4 GiB by default, overriding USER_STACKBD_SIZE. The backing loop file remains larger. Start a fresh donor per boot and monitor registration errors. A positive read delta establishes some RDMA activity only. Do not infer that every swap request used RDMA.
+
+### Capture and validate one application boot
+
+Start with an active IB fabric and 172.29.174.2/30 on the donor. From the repository root after donor_build.sh, start the receiver and donor in separate terminals. Use new log names on every run.
+
+    python3 -u multi/receive.py > donor.log
+    timeout 600 stdbuf -oL infiniswap_daemon/infiniswap-daemon 172.29.174.2 9400 > daemon.log 2>&1
+
+Confirm the RDMA listener and TCP receiver before booting. Run the VM test first. On the APT compute host the tested one-time boot arguments were
+
+    console=ttyS1,115200 earlyprintk=serial,ttyS1,115200 panic=12 multi_disposable multi_reverse maxcpus=4
+
+Use the patched bzImage with pilot.cpio, preserving the Ubuntu default. At completion review the serial console and daemon.log for errors, including failed memory registration. When the donor is finished, stop it before another boot. The receiver accepts plain ASCII lines. The tests also accept the original receiver's Python bytes representation.
+
+    python3 multi/check_apps.py donor.log > measurements.csv
+    python3 multi/summarize.py donor.log > comparison.md
+
+For multiple boots pass the separate files to summarize.py together. Keep experiments with different volume sizes separate. Each GET checks the entire 4096-byte value. Each role uses one closed-loop client outside the cgroup. Redis persistence is disabled and Memcached evictions are disabled. The timed phase uses sequential keys and no retries. Do not extrapolate to write-heavy workloads or to VoltDB.
