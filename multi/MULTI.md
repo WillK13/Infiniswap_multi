@@ -51,3 +51,23 @@ Use one fresh boot and fresh services per trial. First run each service alone an
 Inspect trial.json before/after counters in Memcached, Redis order. Check issued, denied, consumed, expired and used. Compare consumed deltas to issued as a proxy only. RDMA completions are system-wide, so also check isolated trials. Positive RDMA counts alone cannot establish the fraction served remotely. Check client logs for retries, GET misses and aligned run duration. Reject inactive or non-overlapping workloads. Report per-run percentiles and median across repeats.
 
 The archived mixed_memc_redis_20251208-171931 trial has connection refusals and zero Memcached requests. Exclude it. To audit saved JSON, run python3 multi_run.py check PATH ... .
+
+## Disposable CloudLab application pilot
+
+The first hardware capture (hardware_trial.log, d379785) shows verified workers and 70184 additional RDMA completions. Serial output also showed block I/O errors during the initial buffered read. Exclude this attempt from performance comparisons. The next revision checks the active bio segment, disables device readahead for the experiment and stops on kernel I/O errors. The validator checks counters, which by themselves cannot rule out serial errors.
+
+For an Ubuntu 22.04 x86-64 build host with busybox-static, cpio and the patched module, extract packages into an empty directory without installing services. From the repository root run
+
+    mkdir -p apps/debs
+    (cd apps/debs && apt-get download memcached redis-tools redis-server libevent-2.1-7 libjemalloc2 liblzf1 liblua5.1-0 libhiredis0.14 lua-cjson lua-bitop && for f in *.deb; do dpkg-deb -x "$f" ..; done)
+    APPROOT="$PWD/apps" bash multi/hardware_image.sh pilot.cpio
+
+Omit APPROOT for just the stress test. Run only on the disposable pair with a working private fabric, memory donor at 172.29.174.2 port 9400 and a line receiver on TCP 19400. The one-time image requires multi_disposable on the command line and uses ib0 at 172.29.174.1/30. No host partitions are mounted. The fallback is a sparse 12 GiB loop file in tmpfs. Use a serial console and check for errors independently.
+
+The pilot uses fresh services in separate 90 MiB cgroups for each policy, with a single shared kernel boot and predictor history. Clients load 32768 distinct 4096-byte values per service, then perform sequential loopback GETs for six seconds with one request outstanding per client. Each client checks the full reply. Latency is client round-trip time. The fixed order is shared (101), equal (50), 75% Memcached, 25% Memcached, then demand only. A budget of 128 pages applies to both services combined. This is a functional comparison with warm state and order effects. Redis follows the fork's prior test and is not a substitute for VoltDB results.
+
+    python3 multi/check_reports.py donor.log
+    python3 multi/check_apps.py donor.log > pilot.csv
+    python3 multi/test_reports.py
+
+Use one complete boot per capture. Pair reads are shared by both rows. All counter deltas are taken around the timed clients. Never sum the duplicated read count. Confirm both clients operated under swap pressure and inspect denied counts before drawing conclusions about the split.
