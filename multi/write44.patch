@@ -1,0 +1,315 @@
+--- a/infiniswap_bd/infiniswap.h
++++ b/infiniswap_bd/infiniswap.h
+@@ -196,7 +196,7 @@
+ //backup disk / swap space  size (GB)
+-#ifdef USER_STACKBD_SIZE
+-	#define STACKBD_SIZE_G	USER_STACKBD_SIZE
+-#else
+-	#define STACKBD_SIZE_G	12
++#ifdef MULTI_SWAP_GIB
++	#define STACKBD_SIZE_G	MULTI_SWAP_GIB
++#else
++	#define STACKBD_SIZE_G	4
+ #endif
+ 
+@@ -438,6 +438,8 @@
+ #define CTX_W_IN_FLIGHT	2
+ 
+ struct rdma_ctx {
++	atomic_t write_pending;
++	atomic_t write_error;
+ 	struct IS_connection *IS_conn;
+ 	struct free_ctx_pool *free_ctxs;  //or this one
+ 	//struct mutex ctx_lock;	
+@@ -653,6 +655,7 @@
+ void IS_bitmap_init(int *bitmap);
+ void IS_bitmap_group_set(int *bitmap, unsigned long offset, unsigned long len);
+ void IS_bitmap_group_clear(int *bitmap, unsigned long offset, unsigned long len);
++void IS_write_complete(struct rdma_ctx *ctx, int err);
+ void IS_insert_ctx(struct rdma_ctx *ctx);
+ 
+ //configfs
+--- a/infiniswap_bd/is_mq.c
++++ b/infiniswap_bd/is_mq.c
+@@ -76,13 +76,14 @@
+ 
+ }
+ 
+-void IS_stackbd_end_io3(struct bio *bio)
+-{
+-    struct rdma_ctx *ctx = (struct rdma_ctx *)ptr_from_uint64(bio->bi_private);
+-    
+-    IS_insert_ctx(ctx);
+-}
+-
++static void IS_stackbd_end_io3(struct bio *bio)
++{
++	struct rdma_ctx *ctx = bio->bi_private;
++	int err = bio->bi_error;
++
++	bio_put(bio);
++	IS_write_complete(ctx, err);
++}
+ 
+ static void stackbd_io_fn(struct bio *bio)
+ {
+@@ -122,6 +123,7 @@
+ }
+ void stackbd_make_request5(struct bio *bio)
+ {
++    bio->bi_end_io = IS_stackbd_end_io3;
+     spin_lock_irq(&stackbd.lock);
+     if (!stackbd.bdev_raw)
+     {
+@@ -133,7 +135,7 @@
+         printk("stackbd: Device not active yet, aborting\n");
+         goto abort;
+     }
+-    bio->bi_end_io = IS_stackbd_end_io3;
++
+     bio_list_add(&stackbd.bio_list, bio);
+ 
+     wake_up(&req_event);
+@@ -445,6 +447,10 @@
+ 	int status = -1;
+ 
+ 	// pr_info("%s called and req=%p, start=0x%lx, len=%lu\n", __func__, req, start, len);
++	/* This Leap build transfers exactly one aligned swap page. */
++	if (!req->bio || req->bio->bi_next || len != IS_PAGE_SIZE ||
++	    (start & (IS_PAGE_SIZE - 1)) || bio_cur_bytes(req->bio) != IS_PAGE_SIZE)
++		return -EIO;
+ 	gb_index = start >> ONE_GB_SHIFT;
+ 	end_index = (start + len - IS_PAGE_SIZE) >> ONE_GB_SHIFT;
+ 
+@@ -553,6 +559,7 @@
+ #endif
+ 
+ 	IS_q = hctx->driver_data; //get the queue from the hctx
++	blk_mq_start_request(rq);
+ 	err = IS_request(rq, IS_q);
+ 
+ 	if (unlikely(err)) {
+@@ -561,7 +568,7 @@
+ 	}
+ 
+ #if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 18, 0)
+-	blk_mq_start_request(rq);
++
+ #endif
+ 
+ 	return BLK_MQ_RQ_QUEUE_OK;
+@@ -709,6 +716,7 @@
+ 
+ 	IS_file->queue->queuedata = IS_file;
+ 	queue_flag_set_unlocked(QUEUE_FLAG_NONROT, IS_file->queue);
++	queue_flag_set_unlocked(QUEUE_FLAG_NOMERGES, IS_file->queue);
+ 	queue_flag_clear_unlocked(QUEUE_FLAG_ADD_RANDOM, IS_file->queue);
+ 
+ 	IS_file->disk = alloc_disk_node(1, NUMA_NO_NODE);
+@@ -727,7 +735,7 @@
+ 	blk_queue_logical_block_size(IS_file->queue, IS_SECT_SIZE); //block size = 512
+ 	blk_queue_physical_block_size(IS_file->queue, IS_SECT_SIZE);
+ 	sector_div(page_size, IS_SECT_SIZE);
+-	blk_queue_max_hw_sectors(IS_file->queue, page_size * MAX_SGL_LEN);
++	blk_queue_max_hw_sectors(IS_file->queue, page_size);
+ 	sector_div(size, IS_SECT_SIZE);
+ 	set_capacity(IS_file->disk, size);  // size is in remote file state->size, add size info into block device
+ 	sscanf(IS_file->dev_name, "%s", IS_file->disk->disk_name);
+--- a/infiniswap_bd/is_main.c
++++ b/infiniswap_bd/is_main.c
+@@ -181,47 +181,41 @@
+ 	return 0;
+ }
+ 
+-void stackbd_bio_generate(struct rdma_ctx *ctx, struct request *req)
+-{
+-	struct bio *cloned_bio = NULL;
+-	struct page *pg = NULL;
+-	unsigned int nr_segs = req->nr_phys_segments;
+-	unsigned int io_size = nr_segs * IS_PAGE_SIZE;
+-
+-	cloned_bio = bio_clone(req->bio, GFP_ATOMIC); 
+-	pg = virt_to_page(ctx->rdma_buf);
+-	cloned_bio->bi_io_vec->bv_page  = pg; 
+-	cloned_bio->bi_io_vec->bv_len = io_size;
+-	cloned_bio->bi_io_vec->bv_offset = 0;
+-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0)
+-	cloned_bio->bi_iter.bi_size = io_size;
+-#else
+-	cloned_bio->bi_size = io_size;
+-#endif
+-	cloned_bio->bi_private = uint64_from_ptr(ctx);
+-	stackbd_make_request5(cloned_bio);
+-}
+-
+-void mem_gather(char *rdma_buf, struct request *req)
+-{
+-	char *buffer = NULL;
+-	unsigned int i = 0;
+-	unsigned int j = 0;
+-	struct bio *tmp = req->bio;
+-	unsigned int nr_seg = req->nr_phys_segments;
+-
+-	for (i=0; i < nr_seg;){
+-		buffer = bio_data(tmp);
+-		j = tmp->bi_phys_segments;
+-		memcpy(rdma_buf + (i * IS_PAGE_SIZE), buffer, IS_PAGE_SIZE * j);
+-		i += j;
+-		tmp = tmp->bi_next;
+-	}
++/* The backing device can complete before ib_post_send returns.
++ * Keep the request and DMA buffer until both completions arrive.
++ */
++void IS_write_complete(struct rdma_ctx *ctx, int err)
++{
++	struct request *req;
++	int status;
++
++	if (err)
++		atomic_set(&ctx->write_error, -EIO);
++	if (!atomic_dec_and_test(&ctx->write_pending))
++		return;
++	status = atomic_read(&ctx->write_error);
++	req = ctx->req;
++	if (!status)
++		IS_bitmap_group_set(ctx->chunk_ptr->bitmap_g, ctx->offset, ctx->len);
++	ctx->req = NULL;
++	ctx->chunk_ptr = NULL;
++	ctx->chunk_index = -1;
++	atomic_set(&ctx->in_flight, CTX_IDLE);
++	IS_insert_ctx(ctx);
++	blk_mq_end_request(req, status);
++}
++
++static void IS_remote_write_done(struct rdma_ctx *ctx, int err)
++{
++	if (atomic_cmpxchg(&ctx->in_flight, CTX_W_IN_FLIGHT, CTX_IDLE)
++	    == CTX_W_IN_FLIGHT)
++		IS_write_complete(ctx, err);
+ }
+ 
+ int IS_rdma_write(struct IS_connection *IS_conn, struct kernel_cb *cb, int cb_index, int chunk_index, struct remote_chunk_g *chunk, unsigned long offset, unsigned long len, struct request *req, struct IS_queue *q)
+ {
+ 	int ret;
++	struct bio *backup;
+ 	struct ib_send_wr *bad_wr;	
+ 	struct rdma_ctx *ctx;
+ 	int ctx_loop = 0;
+@@ -251,7 +245,8 @@
+ 	ctx->chunk_ptr = chunk;
+ 	ctx->chunk_index = chunk_index;
+ 
+-	atomic_set(&ctx->in_flight, CTX_W_IN_FLIGHT);
++	atomic_set(&ctx->write_pending, 2);
++	atomic_set(&ctx->write_error, 0);
+ 	if (atomic_read(&IS_conn->IS_sess->rdma_on) != DEV_RDMA_ON){	
+ 		pr_info("%s, rdma_off, give up the write request\n", __func__);
+ 		atomic_set(&ctx->in_flight, CTX_IDLE);
+@@ -261,8 +256,18 @@
+ 		return 0;
+ 	}
+ 
+-	mem_gather(ctx->rdma_buf, req);
+-	stackbd_bio_generate(ctx, req);
++	backup = bio_clone(req->bio, GFP_ATOMIC);
++	if (!backup) {
++		ctx->req = NULL;
++		ctx->chunk_ptr = NULL;
++		IS_insert_ctx(ctx);
++		return -ENOMEM;
++	}
++	/* The original page stays pinned until both writes finish. */
++	backup->bi_private = ctx;
++	memcpy(ctx->rdma_buf, bio_data(req->bio), len);
++	IS_bitmap_group_clear(chunk->bitmap_g, offset, len);
++	atomic_set(&ctx->in_flight, CTX_W_IN_FLIGHT);
+ #if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 4, 0)
+ 	ctx->rdma_sq_wr.wr.sg_list->length = len;
+ 	ctx->rdma_sq_wr.rkey = chunk->remote_rkey;
+@@ -275,10 +280,9 @@
+ 	ctx->rdma_sq_wr.opcode = IB_WR_RDMA_WRITE;
+ #endif
+ 	ret = ib_post_send(cb->qp, (struct ib_send_wr *) &ctx->rdma_sq_wr, &bad_wr);
+-	if (ret) {
+-		printk(KERN_ALERT PFX "client post write %d, wr=%p\n", ret, &ctx->rdma_sq_wr);
+-		return ret;
+-	}
++	if (ret)
++		IS_remote_write_done(ctx, ret);
++	stackbd_make_request5(backup);
+ 	return 0;
+ }
+ 
+@@ -367,9 +371,9 @@
+ 		  struct IS_queue *q)
+ {
+ 	struct IS_connection *IS_conn = q->IS_conn;
+-	int cpu, retval = 0;
+-
+-	cpu = get_cpu();
++	int retval = 0;
++
++
+ 	
+ 
+ 	if (write){
+@@ -385,7 +389,6 @@
+ 			goto err;
+ 		}
+ 	}
+-	put_cpu();
+ 	return 0;
+ err:
+ 	return retval;
+@@ -490,15 +493,7 @@
+ 					IS_insert_ctx(ctx);
+ 					break;
+ 				case CTX_W_IN_FLIGHT:
+-					atomic_set(&ctx->in_flight, CTX_IDLE);
+-					if (ctx->req == NULL){ 
+-						break;
+-					}
+-				#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 18, 0)
+-					blk_mq_end_request(ctx->req, 0);
+-				#else
+-					blk_mq_end_io(ctx->req, 0);
+-				#endif
++					IS_remote_write_done(ctx, -EIO);
+ 					break;
+ 				default:
+ 					;
+@@ -849,31 +844,9 @@
+ 	return 0;
+ }
+ 
+-static int client_write_done(struct kernel_cb * cb, struct ib_wc *wc)
+-{
+-	struct rdma_ctx *ctx=NULL;
+-	struct request *req=NULL;
+-
+-	ctx = (struct rdma_ctx *)ptr_from_uint64(wc->wr_id);	
+-	if (ctx->chunk_ptr == NULL){
+-		return 0;
+-	}
+-
+-	atomic_set(&ctx->in_flight, CTX_IDLE);
+-	IS_bitmap_group_set(ctx->chunk_ptr->bitmap_g, ctx->offset, ctx->len);
+-	ctx->chunk_index = -1;
+-	ctx->chunk_ptr = NULL;
+-	if (ctx->req == NULL){ 
+-		return 0;
+-	}
+-	req = ctx->req;
+-	ctx->req = NULL;
+-
+-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 18, 0)
+-	blk_mq_end_request(req, 0);
+-#else
+-	blk_mq_end_io(req, 0);
+-#endif		
++static int client_write_done(struct kernel_cb *cb, struct ib_wc *wc)
++{
++	IS_remote_write_done(ptr_from_uint64(wc->wr_id), 0);
+ 	return 0;
+ }
+ 

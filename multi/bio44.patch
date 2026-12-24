@@ -1,0 +1,70 @@
+--- a/infiniswap_bd/is_mq.c
++++ b/infiniswap_bd/is_mq.c
+@@ -48,9 +48,12 @@
+ /* lookup_bdev patch: https://www.redhat.com/archives/dm-devel/2016-April/msg00372.html */
+ #define LOOKUP_BDEV(x) lookup_bdev((x), 0)
+ 
+-void IS_stackbd_end_io(struct bio *bio, int err)
+-{
+-	struct request *req = (struct request *)ptr_from_uint64(bio->bi_private);
++void IS_stackbd_end_io(struct bio *bio)
++{
++	struct request *req = bio->bi_private;
++	int err = bio->bi_error;
++
++	bio_put(bio);
+ #if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 18, 0)
+ 	blk_mq_end_request(req, err);
+ #else
+@@ -58,9 +61,12 @@
+ #endif	
+ 
+ }
+-void IS_stackbd_end_io2(struct bio *bio, int err)
+-{
+-	struct request *req = (struct request *)ptr_from_uint64(bio->bi_private);
++void IS_stackbd_end_io2(struct bio *bio)
++{
++	struct request *req = bio->bi_private;
++	int err = bio->bi_error;
++
++	bio_put(bio);
+ 	pr_info("%s is called, req=%p, err=%d\n", __func__, req, err);
+ #if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 18, 0)
+ 	blk_mq_end_request(req, err);
+@@ -70,7 +76,7 @@
+ 
+ }
+ 
+-void IS_stackbd_end_io3(struct bio *bio, int err)
++void IS_stackbd_end_io3(struct bio *bio)
+ {
+     struct rdma_ctx *ctx = (struct rdma_ctx *)ptr_from_uint64(bio->bi_private);
+     
+@@ -127,7 +133,7 @@
+         printk("stackbd: Device not active yet, aborting\n");
+         goto abort;
+     }
+-    bio->bi_end_io = (bio_end_io_t*)IS_stackbd_end_io3;
++    bio->bi_end_io = IS_stackbd_end_io3;
+     bio_list_add(&stackbd.bio_list, bio);
+ 
+     wake_up(&req_event);
+@@ -162,7 +168,7 @@
+     	b = b->bi_next;
+ 	}
+     bio = bio_clone(b, GFP_ATOMIC);
+-	bio->bi_end_io = (bio_end_io_t*)IS_stackbd_end_io2;
++	bio->bi_end_io = IS_stackbd_end_io2;
+ 	bio->bi_private = (void*) uint64_from_ptr(req);
+     bio_list_add(&stackbd.bio_list, bio);
+ 
+@@ -231,7 +237,7 @@
+     	b = b->bi_next;
+ 	}
+     bio = bio_clone(b, GFP_ATOMIC);
+-	bio->bi_end_io = (bio_end_io_t*)IS_stackbd_end_io;
++	bio->bi_end_io = IS_stackbd_end_io;
+ 	bio->bi_private = (void*) uint64_from_ptr(req);
+     bio_list_add(&stackbd.bio_list, bio);
+ 

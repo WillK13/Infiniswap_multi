@@ -1,0 +1,43 @@
+# a633831, CloudLab APT, Dec 24 2026. Application rows from serial output.
+IPoIB-ready
+module-loaded reads=0
+portal-ready
+block-ready
+swap-ready baseline_reads=1
+data-verified
+faults=50784,51861
+issued=16394,12119
+denied=43947,40593
+consumed=16388,12057
+expired=6,62
+used=0,0
+pswpin 131158 pswpout 65559
+rdma_reads=70081
+RDMA-read-confirmed
+loading=101
+before policy=101 reads=72448 faults=53128,51898 issued=16394,12119 denied=43947,40593 consumed=16388,12057 expired=6,62 used=0,0
+after policy=101 reads=195317 faults=109005,105033 issued=19078,23877 denied=61005,86903 consumed=19055,23704 expired=6,62 used=17,111
+policy=101 memcached n=53381 ops_s=8896.0 p50_us=89.71 p99_us=768.15 start_ns=94000035665 elapsed_ns=6000560589
+policy=101 redis n=51515 ops_s=8585.8 p50_us=101.87 p99_us=319.47 start_ns=94000119252 elapsed_ns=6000016209
+loading=50
+before policy=50 reads=197229 faults=111366,105154 issued=19078,23879 denied=61005,86908 consumed=19056,23706 expired=22,173 used=0,0
+after policy=50 reads=308128 faults=163834,160370 issued=24571,31154 denied=68943,136672 consumed=24485,30917 expired=22,173 used=64,64
+policy=50 memcached n=52819 ops_s=8803.2 p50_us=91.02 p99_us=738.31 start_ns=113000107193 elapsed_ns=5999979309
+policy=50 redis n=49682 ops_s=8280.2 p50_us=106.79 p99_us=331.31 start_ns=113000011803 elapsed_ns=6000112682
+loading=75
+before policy=75 reads=310276 faults=165857,160504 issued=24571,31154 denied=68943,136679 consumed=24486,30917 expired=85,237 used=0,0
+after policy=75 reads=431770 faults=218263,220192 issued=32508,33375 denied=77351,193964 consumed=32328,33106 expired=85,237 used=95,32
+policy=75 memcached n=54482 ops_s=9079.1 p50_us=87.61 p99_us=773.03 start_ns=132000011617 elapsed_ns=6000838719
+policy=75 redis n=49249 ops_s=8207.3 p50_us=106.92 p99_us=328.77 start_ns=132000005411 elapsed_ns=6000633535
+# Excluded below. Donor registration failed, both read deltas are zero.
+loading=25
+before policy=25 reads=434116 faults=220507,220321 issued=32508,33375 denied=77351,193972 consumed=32329,33108 expired=179,267 used=0,0
+after policy=25 reads=434116 faults=272995,270264 issued=34379,42709 denied=85403,237391 consumed=34170,42347 expired=179,267 used=30,95
+policy=25 memcached n=49656 ops_s=8276.1 p50_us=101.18 p99_us=613.19 start_ns=151000070862 elapsed_ns=5999951135
+policy=25 redis n=47077 ops_s=7846.2 p50_us=113.56 p99_us=333.03 start_ns=151000139005 elapsed_ns=5999985195
+loading=off
+before policy=off reads=434116 faults=275303,270403 issued=34379,42709 denied=85403,237391 consumed=34170,42349 expired=209,360 used=0,0
+after policy=off reads=434116 faults=328945,326061 issued=34379,42709 denied=85403,237391 consumed=34170,42349 expired=209,360 used=0,0
+policy=off memcached n=49269 ops_s=8211.5 p50_us=101.81 p99_us=593.56 start_ns=170000004096 elapsed_ns=6000012925
+policy=off redis n=44288 ops_s=7381.4 p50_us=118.17 p99_us=336.75 start_ns=170000133156 elapsed_ns=5999944889
+apps-finished
